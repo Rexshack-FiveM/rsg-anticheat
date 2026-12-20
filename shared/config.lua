@@ -31,6 +31,8 @@ Config.Checks = {
     health = 3,            -- health above the maximum
     armour = 3,            -- armour above the maximum
     speed = 3,             -- moving faster than possible on foot or in a vehicle (teleports and noclip)
+    fake_death = 4,        -- the client reported a death but the server sees the player alive (reported by rsg-core)
+    ammo = 3,              -- reported by rsg-inventory: many more hits landed than ammo spent (infinite ammo)
 }
 
 Config.Interval = 2000 -- ms between player checks

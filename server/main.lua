@@ -243,9 +243,11 @@ CreateThread(function()
 end)
 
 AddEventHandler('rsg-core:server:playerLoaded', function(src) grace(src, Config.GraceSeconds + 10) end)
--- Respawns and spawns move the player by themselves.
-AddEventHandler('rsg-core:server:respawn', function() grace(source, Config.GraceSeconds) end)
-AddEventHandler('rsg-core:server:spawned', function() grace(source, Config.GraceSeconds) end)
+-- Respawns and spawns move the player by themselves. These are server-only events raised by rsg-core after it has
+-- checked the request. Do not listen to the net events 'rsg-core:server:spawned' and 'rsg-core:server:respawn' here:
+-- any client can fire those, which would give a cheater endless grace from the movement check.
+AddEventHandler('rsg-core:server:playerSpawned', function(src) grace(src, Config.GraceSeconds) end)
+AddEventHandler('rsg-core:server:respawned', function(src) grace(src, Config.GraceSeconds) end)
 AddEventHandler('rsg-core:server:playerUnloaded', function(src) players[src] = nil end)
 AddEventHandler('playerDropped', function() players[source] = nil end)
 
