@@ -38,3 +38,6 @@ Channel `anticheat`: `set rsg_webhook_anticheat "<url>"`. Events: `flag`, `kick`
 - New check `fake_death` (reported by rsg-core). The movement grace is now only started by server-only events, so a client can no longer extend it by firing the spawn events.
 
 The `ammo` check (weight 3) is reported by rsg-inventory when a player lands many more hits than the ammo they reported spending.
+
+## Notifications (1.2.0)
+Messages to the player now use rsg-core's notification system (needs rsg-core 2.11.0 or newer): each one has a type (info, success, warning or error) and, where it helps, an icon, and players can review them with `/notifications` or silence the quiet ones with `/dnd`. No settings or behaviour changed.

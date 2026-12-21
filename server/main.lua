@@ -298,7 +298,7 @@ RegisterCommand('acstrikes', function(src)
     local lines = {}
     for _, s in ipairs(list) do lines[#lines + 1] = ('%s (%d): %.1f'):format(s.name, s.id, s.points) end
     local msg = #lines > 0 and table.concat(lines, ', ') or '-'
-    if src == 0 then print('[rsg-anticheat] ' .. msg) else TriggerClientEvent('rsg-core:client:notify', src, msg) end
+    if src == 0 then print('[rsg-anticheat] ' .. msg) else exports['rsg-core']:Notify(src, msg, 'info') end
 end, false)
 
 RegisterCommand('acclear', function(src, args)
