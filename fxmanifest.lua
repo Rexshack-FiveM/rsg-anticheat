@@ -2,7 +2,7 @@ fx_version 'cerulean'
 game 'gta5'
 name 'rsg-anticheat'
 author 'RexShack'
-version '1.2.1'
+version '1.3.0'
 repository 'https://github.com/Rexshack-FiveM/rsg-anticheat'
 description 'RSG anti-cheat for FiveM for GTA V Enhanced: server-side checks, event filtering, strikes, kicks and bans'
 shared_scripts { '@rsg-core/shared/locale.lua', 'shared/config.lua' }

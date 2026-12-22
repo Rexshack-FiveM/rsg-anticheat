@@ -6,7 +6,11 @@ local ready = false
 local stats = { detections = 0, kicks = 0, bans = 0 }
 
 for _, name in ipairs(Config.BlockedModels) do blockedModels[GetHashKey(name)] = name end
-for _, name in ipairs(Config.BlockedWeapons) do blockedWeapons[GetHashKey(name)] = name end
+-- Weapon hashes arrive signed in one event and unsigned in another, so they are compared as unsigned numbers.
+local function weaponKey(hash) return (math.tointeger(hash) or 0) & 0xFFFFFFFF end
+for _, name in ipairs(Config.BlockedWeapons) do blockedWeapons[weaponKey(GetHashKey(name))] = name end
+local thrownWeapons = {}
+for _, name in pairs(Config.ThrownWeapons) do thrownWeapons[weaponKey(GetHashKey(name))] = name end
 local explosionAllowed, explosionAccident = {}, {}
 for _, t in ipairs(Config.AllowedExplosionTypes) do explosionAllowed[t] = true end
 for _, t in ipairs(Config.AccidentExplosions) do explosionAccident[t] = true end
@@ -96,12 +100,26 @@ local function perMinute(src, kind)
     return s.n
 end
 
+-- Asks rsg-inventory about a thrown weapon. False when it is not running or does not know them (before 2.9.0).
+local function inventory(name, ...)
+    if GetResourceState('rsg-inventory') ~= 'started' then return false end
+    local args = { ... }
+    local ok, res = pcall(function() return exports['rsg-inventory'][name](nil, table.unpack(args)) end)
+    return ok and res == true
+end
+
 -- ===== Event filtering: things a normal client never sends =====
 
 AddEventHandler('explosionEvent', function(sender, ev)
     if not Config.Enabled or not Config.BlockExplosions then return end
     sender = tonumber(sender)
     if exempt(sender) or explosionAllowed[ev and ev.explosionType] then return end
+    -- A bomb the player really had and threw. rsg-inventory takes one off for every explosion.
+    if ev and Config.ThrownWeapons[ev.explosionType] and not ev.isInvisible and (tonumber(ev.damageScale) or 0) <= 1.0 then
+        if inventory('UseThrown', sender, ev.explosionType, ev.posX, ev.posY, ev.posZ) then return end
+        CancelEvent()
+        return flag(sender, 'thrown', 'explosion without ' .. Config.ThrownWeapons[ev.explosionType])
+    end
     -- A crashed car or a shot petrol pump: the game of the player closest to it reports the explosion, so one is not a cheat.
     if ev and explosionAccident[ev.explosionType] and not ev.isInvisible and (tonumber(ev.damageScale) or 0) <= 1.0 then
         local n = perMinute(sender, 'explosion')
@@ -157,10 +175,17 @@ pedEvent('clearPedTasksEvent', 'pedId')
 AddEventHandler('weaponDamageEvent', function(sender, data)
     sender = tonumber(sender)
     if not Config.Enabled or exempt(sender) or type(data) ~= 'table' then return end
-    local weapon = blockedWeapons[data.weaponType]
+    local weapon = blockedWeapons[weaponKey(data.weaponType)]
     if weapon then
         CancelEvent()
         return flag(sender, 'blocked_weapon', weapon)
+    end
+    weapon = thrownWeapons[weaponKey(data.weaponType)]
+    if weapon then
+        -- The damage and the distance of a blast say nothing: it is stronger than a bullet and can be set off from far away.
+        if inventory('HasThrown', sender, weapon) then return end
+        CancelEvent()
+        return flag(sender, 'thrown', 'damage with ' .. weapon, Config.Checks.thrown / 2) -- one blast can hit several people
     end
     if data.overrideDefaultDamage and (tonumber(data.weaponDamage) or 0) > Config.MaxWeaponDamage then
         CancelEvent()
@@ -183,10 +208,15 @@ end)
 AddEventHandler('startProjectileEvent', function(sender, data)
     sender = tonumber(sender)
     if not Config.Enabled or exempt(sender) or type(data) ~= 'table' then return end
-    local weapon = blockedWeapons[data.weaponHash]
+    local weapon = blockedWeapons[weaponKey(data.weaponHash)]
     if weapon then
         CancelEvent()
-        flag(sender, 'blocked_weapon', weapon)
+        return flag(sender, 'blocked_weapon', weapon)
+    end
+    weapon = thrownWeapons[weaponKey(data.weaponHash)]
+    if weapon and not inventory('HasThrown', sender, weapon) then
+        CancelEvent()
+        flag(sender, 'thrown', 'threw ' .. weapon)
     end
 end)
 

@@ -32,3 +32,12 @@ Uses the shared webhook system of rsg-core, channel `anticheat`. Set `set rsg_we
 
 ## Notifications (1.2.0)
 Messages to the player now use rsg-core's notification system (needs rsg-core 2.11.0 or newer): each one has a type (info, success, warning or error) and, where it helps, an icon, and players can review them with `/notifications` or silence the quiet ones with `/dnd`. No settings or behaviour changed.
+
+## 1.3.0: sticky bombs
+
+- Players may use sticky bombs, anywhere, as long as they really have them (`Config.ThrownWeapons`, needs rsg-inventory 2.9.0). Every explosion has to be covered by a bomb item that the server took from a player.
+- A sticky bomb throw, explosion or hit without an item is refused and gives 4 points (new check `thrown`; half for damage). It does not ban at once, so that one odd case does not cost an honest player their account; the second within a few minutes is a kick.
+- Invisible or stronger than normal explosions are still an instant ban, and so are all other explosives (grenades, rockets, proximity mines, pipe bombs).
+- For damage by a real sticky bomb, the limits on damage and distance do not apply: a blast is stronger than a bullet and can be set off from far away.
+- Fixed: some weapons in `BlockedWeapons`, such as the RPG, could be missed because the game sends the same weapon number in two forms.
+- To forbid sticky bombs again: empty `ThrownWeapons` and put `WEAPON_STICKYBOMB` in `BlockedWeapons`.

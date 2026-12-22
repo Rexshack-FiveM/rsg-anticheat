@@ -6,6 +6,7 @@
 | --- | --- |
 | `explosion` | `explosionEvent` that no accident makes: a type outside `AccidentExplosions`, an invisible one or one stronger than normal (cancelled) |
 | `explosion_flood` | more than `AccidentLimit` accident explosions in a minute (the rest is cancelled) |
+| `thrown` | a throw, explosion or hit with a weapon from `ThrownWeapons` that the player does not have (cancelled) |
 | `fire` | `fireEvent` more than `FireLimit` times in a minute (the rest is cancelled) |
 | `ptfx` | `ptFxEvent` from a client (cancelled) |
 | `blocked_model` | `entityCreating` with a model in `BlockedModels` (cancelled) |
@@ -53,3 +54,15 @@ The `ammo` check (weight 3) is reported by rsg-inventory when a player lands man
 
 ## Notifications (1.2.0)
 Messages to the player now use rsg-core's notification system (needs rsg-core 2.11.0 or newer): each one has a type (info, success, warning or error) and, where it helps, an icon, and players can review them with `/notifications` or silence the quiet ones with `/dnd`. No settings or behaviour changed.
+
+## 1.3.0: sticky bombs
+
+- Players may use sticky bombs, anywhere, as long as they really have them (`Config.ThrownWeapons`, needs rsg-inventory 2.9.0). Every explosion has to be covered by a bomb item that the server took from a player.
+- A sticky bomb throw, explosion or hit without an item is refused and gives 4 points (new check `thrown`; half for damage). It does not ban at once, so that one odd case does not cost an honest player their account; the second within a few minutes is a kick.
+- Invisible or stronger than normal explosions are still an instant ban, and so are all other explosives (grenades, rockets, proximity mines, pipe bombs).
+- For damage by a real sticky bomb, the limits on damage and distance do not apply: a blast is stronger than a bullet and can be set off from far away.
+- Fixed: some weapons in `BlockedWeapons`, such as the RPG, could be missed because the game sends the same weapon number in two forms.
+- To forbid sticky bombs again: empty `ThrownWeapons` and put `WEAPON_STICKYBOMB` in `BlockedWeapons`.
+
+### Thrown weapons
+`Config.ThrownWeapons = { [explosion type] = weapon name }`. The checks call `UseThrown` and `HasThrown` of rsg-inventory. When rsg-inventory is not running, thrown weapons are refused. For another weapon, add it here, take it out of `BlockedWeapons` and create the item (rsg-inventory DOCS, "Thrown weapons").

@@ -19,6 +19,7 @@ Config.Points = {
 Config.Checks = {
     explosion = 12,        -- explosion that no accident makes (grenade, rocket, invisible or stronger than normal)
     explosion_flood = 4,   -- more accident explosions in a minute than AccidentLimit
+    thrown = 4,            -- threw or set off a bomb from ThrownWeapons without having the item
     fire = 3,              -- more fires in a minute than FireLimit
     ptfx = 2,              -- particle effect sent to others (used to crash or blind players)
     blocked_model = 12,    -- spawned a model from BlockedModels
@@ -57,6 +58,10 @@ Config.BlockFires = true
 Config.BlockPtfx = true
 -- Explosion types a client may still make (for example a grenade). Empty blocks all.
 Config.AllowedExplosionTypes = {}
+-- Thrown weapons players may use when they really have the item: explosion type = weapon. rsg-inventory counts them, and every
+-- explosion costs one item. Without the item the throw, the explosion and its damage are refused and give `thrown` points.
+-- To forbid sticky bombs again: empty this list and put WEAPON_STICKYBOMB in BlockedWeapons.
+Config.ThrownWeapons = { [2] = 'WEAPON_STICKYBOMB' }
 -- Explosion types that happen by accident: car, plane, petrol pump, bike, steam, flame, water hydrant, gas canister, boat, ship, truck,
 -- canister, barrel, propane, burning gas, tanker and gas tank. A player's game may report AccidentLimit of them in a minute.
 Config.AccidentExplosions = { 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 23, 27, 28, 30, 31, 34 }
@@ -75,7 +80,7 @@ Config.BlockedModels = {
 -- Weapon names nobody may use (items for these are not in the framework).
 Config.BlockedWeapons = {
     'WEAPON_RAILGUN', 'WEAPON_RPG', 'WEAPON_HOMINGLAUNCHER', 'WEAPON_GRENADELAUNCHER', 'WEAPON_MINIGUN', 'WEAPON_COMPACTLAUNCHER', 'WEAPON_EMPLAUNCHER',
-    'WEAPON_STICKYBOMB', 'WEAPON_PROXMINE', 'WEAPON_PIPEBOMB', 'WEAPON_RAYPISTOL', 'WEAPON_RAYCARBINE', 'WEAPON_RAYMINIGUN', 'WEAPON_FIREWORK',
+    'WEAPON_PROXMINE', 'WEAPON_PIPEBOMB', 'WEAPON_RAYPISTOL', 'WEAPON_RAYCARBINE', 'WEAPON_RAYMINIGUN', 'WEAPON_FIREWORK',
 }
 
 -- Logging
