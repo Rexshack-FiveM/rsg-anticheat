@@ -7,8 +7,10 @@ local stats = { detections = 0, kicks = 0, bans = 0 }
 
 for _, name in ipairs(Config.BlockedModels) do blockedModels[GetHashKey(name)] = name end
 for _, name in ipairs(Config.BlockedWeapons) do blockedWeapons[GetHashKey(name)] = name end
-local explosionAllowed = {}
+local explosionAllowed, explosionAccident = {}, {}
 for _, t in ipairs(Config.AllowedExplosionTypes) do explosionAllowed[t] = true end
+for _, t in ipairs(Config.AccidentExplosions) do explosionAccident[t] = true end
+local KINDS = { [1] = 'ped', [2] = 'vehicle', [3] = 'object' }
 
 local function state(src)
     local p = players[src]
@@ -85,12 +87,28 @@ local function flag(src, check, details, weight)
     end
 end
 
+-- Counts something a player's game did in the current minute. Returns the count.
+local function perMinute(src, kind)
+    local p, now = state(src), os.time()
+    local s = p.spawns[kind]
+    if not s or now - s.start >= 60 then s = { start = now, n = 0 } p.spawns[kind] = s end
+    s.n = s.n + 1
+    return s.n
+end
+
 -- ===== Event filtering: things a normal client never sends =====
 
 AddEventHandler('explosionEvent', function(sender, ev)
     if not Config.Enabled or not Config.BlockExplosions then return end
     sender = tonumber(sender)
     if exempt(sender) or explosionAllowed[ev and ev.explosionType] then return end
+    -- A crashed car or a shot petrol pump: the game of the player closest to it reports the explosion, so one is not a cheat.
+    if ev and explosionAccident[ev.explosionType] and not ev.isInvisible and (tonumber(ev.damageScale) or 0) <= 1.0 then
+        local n = perMinute(sender, 'explosion')
+        if n <= Config.AccidentLimit then return end
+        CancelEvent()
+        return flag(sender, 'explosion_flood', ('type %s, %d in a minute'):format(ev.explosionType, n))
+    end
     CancelEvent()
     flag(sender, 'explosion', 'type ' .. tostring(ev and ev.explosionType))
 end)
@@ -99,8 +117,10 @@ AddEventHandler('fireEvent', function(sender)
     if not Config.Enabled or not Config.BlockFires then return end
     sender = tonumber(sender)
     if exempt(sender) then return end
+    local n = perMinute(sender, 'fire')
+    if n <= Config.FireLimit then return end -- wrecks and petrol burn without anybody cheating
     CancelEvent()
-    flag(sender, 'fire', 'fire started')
+    flag(sender, 'fire', ('%d fires in a minute'):format(n))
 end)
 
 AddEventHandler('ptFxEvent', function(sender)
@@ -174,22 +194,26 @@ AddEventHandler('entityCreating', function(entity)
     if not Config.Enabled or not entity or entity == 0 then return end
     local owner = NetworkGetEntityOwner(entity)
     if not owner or owner <= 0 or exempt(owner) then return end -- server created entities have no player owner
-    local model = GetEntityModel(entity)
-    local name = blockedModels[model]
+    local name = blockedModels[GetEntityModel(entity)]
+    local kind = KINDS[GetEntityType(entity)]
+    -- Traffic, parked cars and people of the game itself are made by the game of a nearby player. They never give points; too many
+    -- of them, or a blocked model among them, is only refused, as a cheater could pretend that a spawned car is one of them.
+    local population = GetEntityPopulationType(entity)
+    if population >= 1 and population <= 5 then
+        local limit = kind and Config.AmbientLimits[kind]
+        if name or (limit and perMinute(owner, 'ambient_' .. kind) > limit) then CancelEvent() end
+        return
+    end
     if name then
         CancelEvent()
         return flag(owner, 'blocked_model', name)
     end
-    local kind = ({ [1] = 'ped', [2] = 'vehicle', [3] = 'object' })[GetEntityType(entity)]
     local limit = kind and Config.SpawnLimits[kind]
     if not limit then return end
-    local p, now = state(owner), os.time()
-    local s = p.spawns[kind]
-    if not s or now - s.start >= 60 then s = { start = now, n = 0 }; p.spawns[kind] = s end
-    s.n = s.n + 1
-    if s.n > limit then
+    local n = perMinute(owner, kind)
+    if n > limit then
         CancelEvent()
-        flag(owner, 'spawn_flood', ('%s x%d in a minute'):format(kind, s.n))
+        flag(owner, 'spawn_flood', ('%s x%d in a minute'):format(kind, n))
     end
 end)
 
@@ -198,7 +222,8 @@ end)
 local function check(src)
     local p = state(src)
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 then p.x = nil return end
+    local dead = core:IsDead(src) -- nil: no character yet, as on the character screen, where the ped is frozen and moved about
+    if not ped or ped == 0 or dead == nil then p.x = nil return end
     decay(p)
     local now = os.time()
 
@@ -221,7 +246,7 @@ local function check(src)
         if dt > 0 and dist >= Config.MinMoveDistance then
             local limit = GetVehiclePedIsIn(ped, false) ~= 0 and Config.VehicleSpeed or Config.FootSpeed
             local speed = dist / dt
-            if speed > limit and not core:IsDead(src) then flag(src, 'speed', ('%dm in %.1fs'):format(dist, dt)) end
+            if speed > limit and not dead then flag(src, 'speed', ('%dm in %.1fs'):format(dist, dt)) end
         end
     end
     p.x, p.y, p.bucket, p.t = c.x, c.y, bucket, t

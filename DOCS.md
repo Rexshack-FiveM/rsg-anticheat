@@ -4,7 +4,10 @@
 `Config.Checks[check]` is the points a detection adds (0 turns it off). Kick at `Config.Points.Kick`, ban at `Config.Points.Ban` (`BanHours`, 0 is permanent). Points fall by `DecayPerMinute`.
 | Check | Detected by |
 | --- | --- |
-| `explosion`, `fire`, `ptfx` | `explosionEvent`, `fireEvent`, `ptFxEvent` from a client (cancelled) |
+| `explosion` | `explosionEvent` that no accident makes: a type outside `AccidentExplosions`, an invisible one or one stronger than normal (cancelled) |
+| `explosion_flood` | more than `AccidentLimit` accident explosions in a minute (the rest is cancelled) |
+| `fire` | `fireEvent` more than `FireLimit` times in a minute (the rest is cancelled) |
+| `ptfx` | `ptFxEvent` from a client (cancelled) |
 | `blocked_model` | `entityCreating` with a model in `BlockedModels` (cancelled) |
 | `spawn_flood` | more entities per minute than `SpawnLimits` allows (cancelled) |
 | `blocked_weapon` | `weaponDamageEvent` or `startProjectileEvent` with a weapon in `BlockedWeapons` (cancelled) |
@@ -24,11 +27,20 @@ rsg-admin calls `Grace` before bring and return. rsg-anticheat calls rsg-admin's
 ## Database
 `rsg_anticheat_log` (name, license, check, details, points, action `flag`, `kick` or `ban`, time), purged after `LogDatabaseDays`. Strikes themselves are kept in memory and reset when the player leaves.
 
+## The game's own traffic and accidents
+A nearby player's game makes the traffic, parked cars, animals and passers-by, and reports it when a car or petrol pump blows up. Entities with population type 1 to 5 (`GetEntityPopulationType`) never give points. More than `AmbientLimits` in a minute, or one with a model in `BlockedModels`, is refused only. A player without a character (character screen) is not polled.
+
 ## False positives
 Raise `FootSpeed` or `VehicleSpeed` for fast custom vehicles, add `Grace` calls to scripts that teleport players, and remove a model from `BlockedModels` if a script spawns it on the client. Events from server-created entities are not checked.
 
 ## Discord log
 Channel `anticheat`: `set rsg_webhook_anticheat "<url>"`. Events: `flag`, `kick`, `ban`.
+
+## 1.2.1: fixes
+
+- Cars, people and animals the game itself makes near a player no longer count as spawned by that player. Before, driving through traffic could give strike points and an ambient animal from `BlockedModels` a ban.
+- A crashed car, a shot petrol pump and burning wrecks no longer ban or kick at once. They are allowed up to `AccidentLimit` and `FireLimit` a minute. New settings: `AccidentExplosions`, `AccidentLimit`, `FireLimit`, `AmbientLimits`, and the check `explosion_flood`.
+- Players on the character screen are not checked.
 
 ## Support
 - https://buymeacoffee.com/rexshack

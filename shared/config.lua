@@ -17,8 +17,9 @@ Config.Points = {
 
 -- Points for each check. 0 turns a check off. Big numbers ban at once (a clear exploit attempt).
 Config.Checks = {
-    explosion = 12,        -- explosion created by a client
-    fire = 6,              -- fire started by a client
+    explosion = 12,        -- explosion that no accident makes (grenade, rocket, invisible or stronger than normal)
+    explosion_flood = 4,   -- more accident explosions in a minute than AccidentLimit
+    fire = 3,              -- more fires in a minute than FireLimit
     ptfx = 2,              -- particle effect sent to others (used to crash or blind players)
     blocked_model = 12,    -- spawned a model from BlockedModels
     spawn_flood = 4,       -- too many entities created in a short time
@@ -47,13 +48,20 @@ Config.MaxWeaponDamage = 250  -- damage a client may send when it overrides the 
 
 -- Entities a client may create per minute before it counts as a flood.
 Config.SpawnLimits = { vehicle = 8, ped = 25, object = 40 }
+-- The game's own traffic and people, per player and minute. More are refused, without points.
+Config.AmbientLimits = { vehicle = 240, ped = 300 }
 
--- Explosions and fires made by clients are never legitimate in this framework (server scripts create their own).
+-- Explosions, fires and particle effects sent by clients.
 Config.BlockExplosions = true
 Config.BlockFires = true
 Config.BlockPtfx = true
 -- Explosion types a client may still make (for example a grenade). Empty blocks all.
 Config.AllowedExplosionTypes = {}
+-- Explosion types that happen by accident: car, plane, petrol pump, bike, steam, flame, water hydrant, gas canister, boat, ship, truck,
+-- canister, barrel, propane, burning gas, tanker and gas tank. A player's game may report AccidentLimit of them in a minute.
+Config.AccidentExplosions = { 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 23, 27, 28, 30, 31, 34 }
+Config.AccidentLimit = 10
+Config.FireLimit = 30 -- fires a player's game may report in a minute (burning wrecks, petrol)
 
 -- Model names that nobody may spawn. Add your own.
 Config.BlockedModels = {

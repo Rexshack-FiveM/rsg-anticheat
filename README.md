@@ -20,6 +20,12 @@ This catches server-visible cheating. It cannot see inside a cheater's game, so 
 ## Discord log
 Uses the shared webhook system of rsg-core, channel `anticheat`. Set `set rsg_webhook_anticheat "https://discord.com/api/webhooks/..."` (or the default `set rsg_webhook`) in server.cfg. Every detection, kick and ban is logged with the check, details and points (`Config.LogDetections`, cooldown `Config.WebhookCooldown`). Kicks and bans use the alert level, which pings the alert role.
 
+## 1.2.1: fixes
+
+- Cars, people and animals the game itself makes near a player no longer count as spawned by that player. Before, driving through traffic could give strike points and an ambient animal from `BlockedModels` a ban.
+- A crashed car, a shot petrol pump and burning wrecks no longer ban or kick at once. They are allowed up to `AccidentLimit` and `FireLimit` a minute. New settings: `AccidentExplosions`, `AccidentLimit`, `FireLimit`, `AmbientLimits`, and the check `explosion_flood`.
+- Players on the character screen are not checked.
+
 ## Support
 - https://buymeacoffee.com/rexshack
 - https://rexshack.tebex.store
