@@ -66,3 +66,8 @@ Messages to the player now use rsg-core's notification system (needs rsg-core 2.
 
 ### Thrown weapons
 `Config.ThrownWeapons = { [explosion type] = weapon name }`. The checks call `UseThrown` and `HasThrown` of rsg-inventory. When rsg-inventory is not running, thrown weapons are refused. For another weapon, add it here, take it out of `BlockedWeapons` and create the item (rsg-inventory DOCS, "Thrown weapons").
+
+## 1.4.0: mountain lions for hunting
+- Mountain lions stay in `BlockedModels`, but rsg-hunting may ask for one at a time with the new server export `PermitModel(src, model, coords, radius, seconds)`. The permit is for one player, one animal, one place and a few seconds.
+- `Config.ModelPermits` says which resource may ask for which blocked model. A mountain lion made in any other way is still an instant ban.
+- A model with a permit that is made outside the permitted place is refused without points. `PermitModel` returns true when the model may be made (also when it is not blocked) and false when the calling resource is not listed for it.

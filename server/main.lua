@@ -16,6 +16,29 @@ for _, t in ipairs(Config.AllowedExplosionTypes) do explosionAllowed[t] = true e
 for _, t in ipairs(Config.AccidentExplosions) do explosionAccident[t] = true end
 local KINDS = { [1] = 'ped', [2] = 'vehicle', [3] = 'object' }
 
+-- Blocked models a trusted resource asked for: permits[src] = { { hash, coords, radius, till } }. Each one is good for one entity.
+local permits, mayPermit = {}, {}
+for res, names in pairs(Config.ModelPermits or {}) do
+    mayPermit[res] = {}
+    for _, name in ipairs(names) do mayPermit[res][GetHashKey(name)] = true end
+end
+
+-- Returns 'ok' and uses the permit up, 'far' when it was given for another place, or nil when there is none.
+local function usePermit(src, entity)
+    local list, now, found = permits[src], os.time(), nil
+    for i = #(list or {}), 1, -1 do
+        local p = list[i]
+        if now > p.till then table.remove(list, i)
+        elseif p.hash == GetEntityModel(entity) then
+            local c = GetEntityCoords(entity)
+            local dx, dy = c.x - p.coords.x, c.y - p.coords.y
+            if dx * dx + dy * dy <= p.radius * p.radius then table.remove(list, i) return 'ok' end
+            found = 'far'
+        end
+    end
+    return found
+end
+
 local function state(src)
     local p = players[src]
     if not p then
@@ -235,8 +258,12 @@ AddEventHandler('entityCreating', function(entity)
         return
     end
     if name then
-        CancelEvent()
-        return flag(owner, 'blocked_model', name)
+        local permit = usePermit(owner, entity)
+        if permit ~= 'ok' then
+            CancelEvent()
+            if permit then return end -- asked for by a script but made elsewhere: refused, without points
+            return flag(owner, 'blocked_model', name)
+        end
     end
     local limit = kind and Config.SpawnLimits[kind]
     if not limit then return end
@@ -303,8 +330,8 @@ AddEventHandler('rsg-core:server:playerLoaded', function(src) grace(src, Config.
 -- any client can fire those, which would give a cheater endless grace from the movement check.
 AddEventHandler('rsg-core:server:playerSpawned', function(src) grace(src, Config.GraceSeconds) end)
 AddEventHandler('rsg-core:server:respawned', function(src) grace(src, Config.GraceSeconds) end)
-AddEventHandler('rsg-core:server:playerUnloaded', function(src) players[src] = nil end)
-AddEventHandler('playerDropped', function() players[source] = nil end)
+AddEventHandler('rsg-core:server:playerUnloaded', function(src) players[src], permits[src] = nil, nil end)
+AddEventHandler('playerDropped', function() players[source], permits[source] = nil, nil end)
 
 -- ===== Database =====
 
@@ -322,6 +349,19 @@ end)
 
 exports('Flag', function(src, check, details, weight) flag(src, tostring(check or 'custom'):sub(1, 40), details, tonumber(weight)) end)
 exports('Grace', grace)
+-- Lets one player's game make one entity of a blocked model near coords. True when it may be made (also when the model is not blocked).
+exports('PermitModel', function(src, model, coords, radius, seconds)
+    src = tonumber(src)
+    if not src or not GetPlayerName(src) or type(model) ~= 'string' then return false end
+    local hash = GetHashKey(model)
+    if not blockedModels[hash] then return true end
+    local allowed = mayPermit[GetInvokingResource() or '']
+    if not allowed or not allowed[hash] or not coords then return false end
+    permits[src] = permits[src] or {}
+    if #permits[src] >= 5 then table.remove(permits[src], 1) end
+    table.insert(permits[src], { hash = hash, coords = coords, radius = math.min(100.0, tonumber(radius) or 30.0), till = os.time() + math.min(60, tonumber(seconds) or 15) })
+    return true
+end)
 exports('GetStrikes', function()
     local out = {}
     for src, p in pairs(players) do

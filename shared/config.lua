@@ -77,6 +77,12 @@ Config.BlockedModels = {
     's_m_y_swat_01', 's_m_m_movalien_01', 'u_m_y_zombie_01', 'a_c_chop', 'a_c_mtlion', 'a_c_rottweiler', 'a_c_shepherd',
 }
 
+-- A resource that needs a blocked model may ask for one with the PermitModel export: one player, one entity, one place, for a few
+-- seconds. Only these resources, and only these models. Everything else in BlockedModels stays forbidden, also for them.
+Config.ModelPermits = {
+    ['rsg-hunting'] = { 'a_c_mtlion' },
+}
+
 -- Weapon names nobody may use (items for these are not in the framework).
 Config.BlockedWeapons = {
     'WEAPON_RAILGUN', 'WEAPON_RPG', 'WEAPON_HOMINGLAUNCHER', 'WEAPON_GRENADELAUNCHER', 'WEAPON_MINIGUN', 'WEAPON_COMPACTLAUNCHER', 'WEAPON_EMPLAUNCHER',

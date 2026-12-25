@@ -41,3 +41,7 @@ Messages to the player now use rsg-core's notification system (needs rsg-core 2.
 - For damage by a real sticky bomb, the limits on damage and distance do not apply: a blast is stronger than a bullet and can be set off from far away.
 - Fixed: some weapons in `BlockedWeapons`, such as the RPG, could be missed because the game sends the same weapon number in two forms.
 - To forbid sticky bombs again: empty `ThrownWeapons` and put `WEAPON_STICKYBOMB` in `BlockedWeapons`.
+
+## 1.4.0: mountain lions for hunting
+- Mountain lions stay in `BlockedModels`, but rsg-hunting may ask for one at a time with the new server export `PermitModel(src, model, coords, radius, seconds)`. The permit is for one player, one animal, one place and a few seconds.
+- `Config.ModelPermits` says which resource may ask for which blocked model. A mountain lion made in any other way is still an instant ban.
