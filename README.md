@@ -48,3 +48,6 @@ Messages to the player now use rsg-core's notification system (needs rsg-core 2.
 
 ## 1.4.1: fire extinguishers
 A fire extinguisher that bursts (explosion type 24) counts as an accident, up to `AccidentLimit` a minute. Firefighters of rsg-firefighter carry one.
+
+## 1.5.0: flare guns
+The flare gun of rsg-smuggling makes a signal flare, which the game reports as an explosion (type 22). A player who has the item `weapon_flaregun` may fire 6 a minute (`Config.ItemExplosions`). Without the gun, or above the limit, the flare is refused and gives `thrown` points. All other explosions are treated as before. Update rsg-anticheat before players use rsg-smuggling: older versions ban for a flare.

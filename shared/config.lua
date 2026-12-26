@@ -62,6 +62,9 @@ Config.AllowedExplosionTypes = {}
 -- explosion costs one item. Without the item the throw, the explosion and its damage are refused and give `thrown` points.
 -- To forbid sticky bombs again: empty this list and put WEAPON_STICKYBOMB in BlockedWeapons.
 Config.ThrownWeapons = { [2] = 'WEAPON_STICKYBOMB' }
+-- Explosion types that belong to a harmless weapon a player may own: explosion type = item, and how many a minute. 22 is a signal flare.
+-- Without the item, or above the limit, the flare is refused and gives `thrown` points.
+Config.ItemExplosions = { [22] = { item = 'weapon_flaregun', perMinute = 6 } }
 -- Explosion types that happen by accident: car, plane, petrol pump, bike, steam, flame, water hydrant, gas canister, boat, ship, truck,
 -- canister, barrel, propane, burning gas, tanker, gas tank and fire extinguisher (24). A player's game may report AccidentLimit of them in a minute.
 Config.AccidentExplosions = { 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 23, 24, 27, 28, 30, 31, 34 }

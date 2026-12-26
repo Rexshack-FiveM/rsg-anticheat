@@ -143,6 +143,15 @@ AddEventHandler('explosionEvent', function(sender, ev)
         CancelEvent()
         return flag(sender, 'thrown', 'explosion without ' .. Config.ThrownWeapons[ev.explosionType])
     end
+    -- A signal flare from a flare gun the player owns.
+    local own = ev and Config.ItemExplosions[ev.explosionType]
+    if own and not ev.isInvisible and (tonumber(ev.damageScale) or 0) <= 1.0 then
+        local ok, count = pcall(function() return exports['rsg-inventory']:GetItemCount(sender, own.item) end)
+        local n = perMinute(sender, 'explosion' .. ev.explosionType)
+        if ok and (tonumber(count) or 0) > 0 and n <= own.perMinute then return end
+        CancelEvent()
+        return flag(sender, 'thrown', ('explosion type %s, %d in a minute, %s'):format(ev.explosionType, n, own.item))
+    end
     -- A crashed car or a shot petrol pump: the game of the player closest to it reports the explosion, so one is not a cheat.
     if ev and explosionAccident[ev.explosionType] and not ev.isInvisible and (tonumber(ev.damageScale) or 0) <= 1.0 then
         local n = perMinute(sender, 'explosion')
