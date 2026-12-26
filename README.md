@@ -45,3 +45,6 @@ Messages to the player now use rsg-core's notification system (needs rsg-core 2.
 ## 1.4.0: mountain lions for hunting
 - Mountain lions stay in `BlockedModels`, but rsg-hunting may ask for one at a time with the new server export `PermitModel(src, model, coords, radius, seconds)`. The permit is for one player, one animal, one place and a few seconds.
 - `Config.ModelPermits` says which resource may ask for which blocked model. A mountain lion made in any other way is still an instant ban.
+
+## 1.4.1: fire extinguishers
+A fire extinguisher that bursts (explosion type 24) counts as an accident, up to `AccidentLimit` a minute. Firefighters of rsg-firefighter carry one.

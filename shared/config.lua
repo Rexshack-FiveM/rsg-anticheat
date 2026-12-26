@@ -63,8 +63,8 @@ Config.AllowedExplosionTypes = {}
 -- To forbid sticky bombs again: empty this list and put WEAPON_STICKYBOMB in BlockedWeapons.
 Config.ThrownWeapons = { [2] = 'WEAPON_STICKYBOMB' }
 -- Explosion types that happen by accident: car, plane, petrol pump, bike, steam, flame, water hydrant, gas canister, boat, ship, truck,
--- canister, barrel, propane, burning gas, tanker and gas tank. A player's game may report AccidentLimit of them in a minute.
-Config.AccidentExplosions = { 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 23, 27, 28, 30, 31, 34 }
+-- canister, barrel, propane, burning gas, tanker, gas tank and fire extinguisher (24). A player's game may report AccidentLimit of them in a minute.
+Config.AccidentExplosions = { 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 23, 24, 27, 28, 30, 31, 34 }
 Config.AccidentLimit = 10
 Config.FireLimit = 30 -- fires a player's game may report in a minute (burning wrecks, petrol)
 
