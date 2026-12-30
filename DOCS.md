@@ -16,17 +16,22 @@
 | `other_ped` | give or remove weapons, or clear tasks, of another player's ped (cancelled) |
 | `godmode`, `damage_modifier`, `health`, `armour` | polled player state |
 | `speed` | flat distance since the last check above `FootSpeed` or `VehicleSpeed` (ignored below `MinMoveDistance`, during grace, after a routing bucket change, and while dead) |
+| `spawned_weapon` | holding a weapon of `WatchedWeapons` or `BlockedWeapons` that is not in the player's rsg-inventory, `WeaponChecks` checks in a row (also taken away, except in log-only mode) |
+| `noclip` | on foot and `Noclip.Checks` checks in a row: faster than `FootSpeed` along without falling, or faster than `RiseSpeed` up; not while attached to something or within 20 m of a vehicle |
+| `trap` | an event of `TrapEvents` |
 | `fake_death` | reported by rsg-core when a client says it died but the server sees the ped's health above the death line (the report is refused) |
 
 ## Exports (server)
-`Flag(src, check, details, weight)` add points (weight defaults to `Config.Checks[check]`); `Grace(src, seconds)` skip movement checks, call it before moving a player by script; `GetStrikes()`; `ClearStrikes(src)`; `GetLog(limit, offset)`; `GetStats()` (last 24 hours).
+`Flag(src, check, details, weight)` add points (weight defaults to `Config.Checks[check]`); `Grace(src, seconds)` skip movement checks, call it before moving a player by script; `GetStrikes()`; `ClearStrikes(src)`; `GetLog(limit, offset)`; `GetPlayerLog(id)` (`{ name, rows }`, all detections of the player of one detection); `GetShot(id)` (its picture as a data: URI, or nil); `GetStats()` (last 24 hours).
 rsg-admin calls `Grace` before bring and return. rsg-anticheat calls rsg-admin's `BanPlayer(target, reason, hours, by)` export to write bans.
 
 ## Staff and grace
 `Config.ExemptAce` and `Config.ExemptModAce` are never checked. Grace follows `rsg-core:server:playerLoaded` and the server-only events `rsg-core:server:playerSpawned` and `rsg-core:server:respawned`, which rsg-core raises after it has checked the request (the client-facing `spawned` and `respawn` net events are not trusted, as any client can fire them).
 
 ## Database
-`rsg_anticheat_log` (name, license, check, details, points, action `flag`, `kick` or `ban`, time), purged after `LogDatabaseDays`. Strikes themselves are kept in memory and reset when the player leaves.
+`rsg_anticheat_log` (name, license, check, details, points, action `flag`, `kick` or `ban`, time), purged after `LogDatabaseDays`. `action` can also be `would_kick` or `would_ban` (log-only mode).
+- `rsg_anticheat_strikes (license, points, kicks, kicked, updated)`: kept when the player leaves.
+- `rsg_anticheat_shots (log_id, picture, created)`: pictures, purged after `Screenshots.KeepDays`.
 
 ## The game's own traffic and accidents
 A nearby player's game makes the traffic, parked cars, animals and passers-by, and reports it when a car or petrol pump blows up. Entities with population type 1 to 5 (`GetEntityPopulationType`) never give points. More than `AmbientLimits` in a minute, or one with a model in `BlockedModels`, is refused only. A player without a character (character screen) is not polled.
@@ -77,3 +82,18 @@ A fire extinguisher that bursts (explosion type 24) counts as an accident, up to
 
 ## 1.5.0: flare guns
 The flare gun of rsg-smuggling makes a signal flare, which the game reports as an explosion (type 22). A player who has the item `weapon_flaregun` may fire 6 a minute (`Config.ItemExplosions`). Without the gun, or above the limit, the flare is refused and gives `thrown` points. All other explosions are treated as before. Update rsg-anticheat before players use rsg-smuggling: older versions ban for a flare.
+
+## 1.6.0
+### Log-only mode
+`Config.LogOnly = true` (the default) only records. When a player reaches the ban limit, `would_ban` is written and the points start again at 0. Kicks are not counted towards `KicksToBan`. The event filters still cancel what they refuse; weapons are not taken away.
+
+### Kicks and bans
+After a kick the player comes back with at most `Kick - 1` points. The `KicksToBan`th kick within `KickDays` is a ban. With pictures on, a kick or ban waits up to `Screenshots.WaitSeconds` for the picture; further detections of that player are ignored meanwhile. A player who leaves during the wait is banned all the same. Clear strikes also clears the counted kicks.
+
+### Rules for other resources
+- A resource that hands out a weapon of `WatchedWeapons` that is not an item needs an exception in `checkWeapon` (`server/main.lua`), as rsg-range has.
+- Do not judge the weapon in `weaponDamageEvent`: the shots of an NPC come from the player whose game runs it.
+- Speeds up to `VehicleSpeed` are accepted for `ExitSeconds` after leaving a vehicle, and longer while still falling.
+
+### Not certain
+Whether trains count as vehicles for the `noclip` check on Enhanced, and whether all server functions used work there, has to be seen in game. A new check that does not work prints one line in the console and leaves the others running.

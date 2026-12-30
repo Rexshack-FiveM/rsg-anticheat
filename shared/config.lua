@@ -1,6 +1,9 @@
 Config = {}
 
 Config.Enabled = true
+-- true: nobody is kicked or banned, everything is only written down (Discord, database and the Anti-cheat tab of rsg-admin), with what
+-- would have happened. Explosions, blocked models and the like are still refused. Look at the results for some days, then set it to false.
+Config.LogOnly = true
 Config.AutoDatabase = true -- create the table on start (sql/rsg-anticheat.sql stays available for a manual import)
 
 -- Staff are never checked. They are allowed to noclip, god mode and teleport.
@@ -13,6 +16,8 @@ Config.Points = {
     Ban = 12,          -- at this many points the player is banned (needs rsg-admin; otherwise kicked)
     DecayPerMinute = 1,
     BanHours = 0,      -- 0 is permanent
+    KicksToBan = 3,    -- this many kicks within KickDays is a ban, however far apart. 0 turns it off
+    KickDays = 7,
 }
 
 -- Points for each check. 0 turns a check off. Big numbers ban at once (a clear exploit attempt).
@@ -32,6 +37,9 @@ Config.Checks = {
     damage_modifier = 6,   -- weapon damage multiplier above normal
     health = 3,            -- health above the maximum
     armour = 3,            -- armour above the maximum
+    spawned_weapon = 4,    -- holds a weapon from WatchedWeapons or BlockedWeapons that is not in their inventory
+    noclip = 3,            -- glides or rises on foot for several checks in a row (see Noclip)
+    trap = 6,              -- fired an event from TrapEvents
     speed = 3,             -- moving faster than possible on foot or in a vehicle (teleports and noclip)
     fake_death = 4,        -- the client reported a death but the server sees the player alive (reported by rsg-core)
     ammo = 3,              -- reported by rsg-inventory: many more hits landed than ammo spent (infinite ammo)
@@ -44,6 +52,9 @@ Config.MaxArmour = 100
 Config.MinMoveDistance = 60.0 -- ignore movement below this many metres per check (jitter, lag)
 Config.FootSpeed = 35.0       -- metres per second, flat distance (skydiving is fast)
 Config.VehicleSpeed = 140.0   -- metres per second (about 500 km/h)
+Config.ExitSeconds = 10       -- this long after leaving a vehicle its speed limit still counts (thrown out in a crash, jumped from an aircraft)
+-- On foot, for Checks checks in a row: faster than FootSpeed along (a sprint is about 7) or RiseSpeed straight up. Metres per second.
+Config.Noclip = { FootSpeed = 12.0, RiseSpeed = 6.0, Checks = 4 }
 Config.MaxDamageDistance = 400.0
 Config.MaxWeaponDamage = 250  -- damage a client may send when it overrides the default
 
@@ -90,6 +101,43 @@ Config.ModelPermits = {
 Config.BlockedWeapons = {
     'WEAPON_RAILGUN', 'WEAPON_RPG', 'WEAPON_HOMINGLAUNCHER', 'WEAPON_GRENADELAUNCHER', 'WEAPON_MINIGUN', 'WEAPON_COMPACTLAUNCHER', 'WEAPON_EMPLAUNCHER',
     'WEAPON_PROXMINE', 'WEAPON_PIPEBOMB', 'WEAPON_RAYPISTOL', 'WEAPON_RAYCARBINE', 'WEAPON_RAYMINIGUN', 'WEAPON_FIREWORK',
+}
+
+-- Guns and melee weapons that a player may only hold when they have the item in rsg-inventory. Leave out what a script hands out itself
+-- (newspaper, parachute). The gun of the shooting range is allowed while the player shoots there.
+Config.WatchedWeapons = {
+    'WEAPON_PISTOL', 'WEAPON_PISTOL_MK2', 'WEAPON_COMBATPISTOL', 'WEAPON_APPISTOL', 'WEAPON_STUNGUN', 'WEAPON_STUNGUN_MP', 'WEAPON_PISTOL50', 'WEAPON_SNSPISTOL', 'WEAPON_SNSPISTOL_MK2',
+    'WEAPON_HEAVYPISTOL', 'WEAPON_VINTAGEPISTOL', 'WEAPON_FLAREGUN', 'WEAPON_MARKSMANPISTOL', 'WEAPON_REVOLVER', 'WEAPON_REVOLVER_MK2', 'WEAPON_DOUBLEACTION', 'WEAPON_CERAMICPISTOL',
+    'WEAPON_NAVYREVOLVER', 'WEAPON_GADGETPISTOL', 'WEAPON_PISTOLXM3',
+    'WEAPON_MICROSMG', 'WEAPON_SMG', 'WEAPON_SMG_MK2', 'WEAPON_ASSAULTSMG', 'WEAPON_COMBATPDW', 'WEAPON_MACHINEPISTOL', 'WEAPON_MINISMG', 'WEAPON_TECPISTOL',
+    'WEAPON_PUMPSHOTGUN', 'WEAPON_PUMPSHOTGUN_MK2', 'WEAPON_SAWNOFFSHOTGUN', 'WEAPON_ASSAULTSHOTGUN', 'WEAPON_BULLPUPSHOTGUN', 'WEAPON_MUSKET', 'WEAPON_HEAVYSHOTGUN', 'WEAPON_DBSHOTGUN',
+    'WEAPON_AUTOSHOTGUN', 'WEAPON_COMBATSHOTGUN',
+    'WEAPON_ASSAULTRIFLE', 'WEAPON_ASSAULTRIFLE_MK2', 'WEAPON_CARBINERIFLE', 'WEAPON_CARBINERIFLE_MK2', 'WEAPON_ADVANCEDRIFLE', 'WEAPON_SPECIALCARBINE', 'WEAPON_SPECIALCARBINE_MK2',
+    'WEAPON_BULLPUPRIFLE', 'WEAPON_BULLPUPRIFLE_MK2', 'WEAPON_COMPACTRIFLE', 'WEAPON_MILITARYRIFLE', 'WEAPON_HEAVYRIFLE', 'WEAPON_TACTICALRIFLE', 'WEAPON_BATTLERIFLE',
+    'WEAPON_MG', 'WEAPON_COMBATMG', 'WEAPON_COMBATMG_MK2', 'WEAPON_GUSENBERG',
+    'WEAPON_SNIPERRIFLE', 'WEAPON_HEAVYSNIPER', 'WEAPON_HEAVYSNIPER_MK2', 'WEAPON_MARKSMANRIFLE', 'WEAPON_MARKSMANRIFLE_MK2', 'WEAPON_PRECISIONRIFLE',
+    'WEAPON_GRENADE', 'WEAPON_MOLOTOV', 'WEAPON_STICKYBOMB',
+    'WEAPON_KNIFE', 'WEAPON_NIGHTSTICK', 'WEAPON_BAT', 'WEAPON_CROWBAR', 'WEAPON_DAGGER', 'WEAPON_KNUCKLE', 'WEAPON_HATCHET', 'WEAPON_MACHETE', 'WEAPON_SWITCHBLADE', 'WEAPON_BATTLEAXE',
+}
+Config.WeaponChecks = 3 -- this many checks in a row before it counts
+
+-- Events of other frameworks that cheat menus try. No resource of this framework uses them. Take a name out when you add a resource that does.
+Config.TrapEvents = {
+    'esx:giveInventoryItem', 'esx_ambulancejob:revive', 'esx_society:withdrawMoney', 'esx_billing:sendBill', 'esx_policejob:handcuff', 'esx_vehicleshop:setVehicleOwned',
+    'esx_jobs:caution', 'esx_moneywash:deposit', 'esx_drugs:startSellCoke', 'esx_drugs:startSellWeed', 'esx_drugs:startSellMeth', 'esx_truckerjob:pay', 'esx_garbagejob:pay',
+    'esx_pizza:pay', 'esx_fueldelivery:pay', 'esx_carthief:pay', 'esx_dmvschool:pay', 'esx_godirtyjob:pay', 'esx_banksecurity:pay', 'esx_slotmachine:sv:2',
+    'vrp_slotmachine:server:2', 'AdminMenu:giveCash', 'AdminMenu:giveBank', 'AdminMenu:giveDirtyMoney', 'QBCore:Server:AddItem', 'QBCore:Server:AddMoney',
+    'hospital:server:RevivePlayer', 'bank:deposit', 'bank:withdraw', 'bank:transfer',
+}
+
+-- A picture of the player's screen with a detection, through rsg-screenshot. Shown in the Anti-cheat tab of rsg-admin. It is made by the
+-- player's own game, so a cheat can block or fake it: it can support a decision, but a missing picture proves nothing.
+Config.Screenshots = {
+    Enabled = true,
+    Cooldown = 60,     -- seconds between pictures of the same player (always one for a kick or ban)
+    WaitSeconds = 4,   -- a kick or ban waits this long at most for its picture
+    Quality = 0.6, MaxWidth = 960, MaxKB = 500,
+    KeepDays = 14,
 }
 
 -- Logging

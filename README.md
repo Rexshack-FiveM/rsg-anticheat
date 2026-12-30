@@ -5,13 +5,15 @@ Server-side anti-cheat for the RSG FiveM framework (GTA V Enhanced). It reads th
 - **Blocked events**: explosions, fires and particle effects made by clients; weapon, task and weapon-removal events aimed at other players; blocked weapons and projectiles; damage values changed by the client; hits from too far away.
 - **Spawning**: blocked models (jets, tanks, animals, zombies and so on) and floods of vehicles, peds and objects.
 - **Player state** (every 2 seconds): god mode, weapon damage multiplier, health and armour above the maximum, and impossible movement (teleport, noclip, speed hacks).
+- **Spawned weapons**: a gun or melee weapon in the hand that is not an item in the player's inventory.
+- **Trap events**: events of other frameworks that cheat menus try and nothing here uses.
 - **Strikes**: each detection adds points, points fade over time. At the kick limit the player is kicked, at the ban limit banned through rsg-admin (kicked if rsg-admin is not running).
 - Staff (`rsg.admin` and `rsg.mod`) are never checked. Players get a short grace period after login, respawn and staff teleports.
 - Other resources can report exploit attempts with `exports['rsg-anticheat']:Flag(src, check, details, weight)`.
 
 ## Install
 1. Put `rsg-anticheat` in `resources` and add `ensure rsg-anticheat` after `rsg-admin` in server.cfg. The table is created automatically; `sql/rsg-anticheat.sql` can be imported by hand.
-2. Check `shared/config.lua` (points, speed limits, blocked models and weapons) before going live. Watch the Discord log for a few days and raise limits if honest players are flagged.
+2. Check `shared/config.lua` (points, speed limits, blocked models and weapons) before going live. It starts in **log-only mode** (`Config.LogOnly = true`): nobody is kicked or banned. Watch the log for a few days, raise limits if honest players are flagged, then set it to false and restart the resource.
 3. Commands (ACE `rsg.admin`): `/acstrikes` lists players with strikes, `/acclear <id>` clears them. The rsg-admin Anti-cheat tab shows the same and the recent detections.
 
 ## Limits
@@ -51,3 +53,13 @@ A fire extinguisher that bursts (explosion type 24) counts as an accident, up to
 
 ## 1.5.0: flare guns
 The flare gun of rsg-smuggling makes a signal flare, which the game reports as an explosion (type 22). A player who has the item `weapon_flaregun` may fire 6 a minute (`Config.ItemExplosions`). Without the gun, or above the limit, the flare is refused and gives `thrown` points. All other explosions are treated as before. Update rsg-anticheat before players use rsg-smuggling: older versions ban for a flare.
+
+## 1.6.0: log-only mode, spawned weapons, screenshots
+Update rsg-admin to 1.20.0 at the same time. The two new tables are created automatically.
+- **Log-only mode, on after this update.** Nobody is kicked or banned; the log says what would have happened. Forbidden explosions, models and the like are still refused. Turn real kicks and bans on with `Config.LogOnly = false`.
+- **Strikes are saved**, so leaving and coming back does not wipe them. The third kick within 7 days is a ban (`KicksToBan`, `KickDays`).
+- One cheater gets one ban and one alert, no matter how many detections come in at once.
+- **Spawned weapons** (`spawned_weapon`) are detected and taken away.
+- **Slow noclip and rising straight up** (`noclip`) are detected. A player thrown out of a fast car or jumping from an aircraft no longer gets points.
+- **Trap events** (`trap`): list in `Config.TrapEvents`. Take a name out when you add a resource that uses it.
+- **Screenshot with a detection** through rsg-screenshot, shown in the Anti-cheat tab of rsg-admin with the player's past detections. It shows the player's screen, so mention it in your server rules. A cheat can block or fake it.
