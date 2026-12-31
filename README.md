@@ -63,3 +63,6 @@ Update rsg-admin to 1.20.0 at the same time. The two new tables are created auto
 - **Slow noclip and rising straight up** (`noclip`) are detected. A player thrown out of a fast car or jumping from an aircraft no longer gets points.
 - **Trap events** (`trap`): list in `Config.TrapEvents`. Take a name out when you add a resource that uses it.
 - **Screenshot with a detection** through rsg-screenshot, shown in the Anti-cheat tab of rsg-admin with the player's past detections. It shows the player's screen, so mention it in your server rules. A cheat can block or fake it.
+
+## License
+Copyright (C) 2026 RexShack. Released under the [GNU General Public License v3.0](LICENSE) (GPLv3).
